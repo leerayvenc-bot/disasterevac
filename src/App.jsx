@@ -3,9 +3,10 @@ import AppHeader from './components/AppHeader'
 import DemoControls from './components/DemoControls'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { LiveProvider } from './hooks/useLive'
+import AlertsDashboard from './screens/AlertsDashboard'
 import DispatchConsole from './screens/DispatchConsole'
 import Login from './screens/Login'
-import Placeholder from './screens/Placeholder'
+import TeamsRoster from './screens/TeamsRoster'
 import './App.css'
 
 const ALLOWED = ['dispatcher', 'admin']
@@ -36,8 +37,8 @@ export default function App() {
           <Route path="/app" element={<RequireDispatcher />}>
             <Route index element={<Navigate to="dispatch" replace />} />
             <Route path="dispatch" element={<DispatchConsole />} />
-            <Route path="alerts" element={<Placeholder title="Alerts dashboard" />} />
-            <Route path="teams" element={<Placeholder title="Field teams" />} />
+            <Route path="alerts" element={<AlertsDashboard />} />
+            <Route path="teams" element={<TeamsRoster />} />
           </Route>
           <Route path="*" element={<Navigate to="/app/dispatch" replace />} />
         </Routes>

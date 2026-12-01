@@ -48,7 +48,7 @@
 
 /* snackbar */
 .dc-snack {
-  position: fixed; z-index: 2000; left: 50%; bottom: 24px; transform: translateX(-50%);
+  position: fixed; z-index: 2000; left: 50%; bottom: 88px; transform: translateX(-50%);
   padding: 12px 18px; border-radius: var(--radius-md); font-weight: 600; color: #fff;
   background: var(--color-ink); max-width: calc(100% - 32px);
 }
@@ -91,3 +91,5 @@
 
 /* loading skeleton */
 .sk-row { display: flex; align-items: center; gap: 12px; padding: 14px; background: #fff; border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
+
+.dc__link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary); font-weight: 500; }

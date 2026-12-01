@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Check, MapPin, Minus, Phone } from 'lucide-react'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
@@ -70,6 +71,7 @@ function LoadingView() {
 
 export default function DispatchConsole() {
   const { alerts, teams, status, error } = useLive()
+  const [params] = useSearchParams()
   const queue = useMemo(() => alerts.filter((a) => a.status === 'pending').sort(byPriority), [alerts])
 
   const [selectedId, setSelectedId] = useState(null)
@@ -88,7 +90,11 @@ export default function DispatchConsole() {
     if (!ready.current) {
       ready.current = true
       queue.forEach((a) => seen.current.add(a.id))
-      if (queue[0]) setSelectedId(queue[0].id)
+      const pick = queue.find((a) => a.id === params.get('alert')) || queue[0]
+      if (pick) {
+        setSelectedId(pick.id)
+        if (params.get('team')) setChoice({ alertId: pick.id, teamId: params.get('team') })
+      }
       return
     }
     queue.forEach((a) => {
@@ -97,7 +103,7 @@ export default function DispatchConsole() {
         if (a.urgent) setBanner(a)
       }
     })
-  }, [status, queue])
+  }, [status, queue, params])
 
   const selected = queue.find((a) => a.id === selectedId) || null
 
@@ -288,6 +294,7 @@ export default function DispatchConsole() {
                   <textarea id="msg" className="panel__textarea" rows={2} maxLength={200} placeholder="e.g. Bring stretcher"
                     value={message} onChange={(e) => setMessage(e.target.value)} style={{ marginTop: 6 }} />
                 </div>
+                <Link className="dc__link" to={`/app/teams?alert=${selected.id}`}>View all teams</Link>
                 <Button size="lg" loading={sending} onClick={onDispatch}>Dispatch Team {chosen?.name}</Button>
                 <Button variant="secondary" onClick={() => setSelectedId(null)}>Cancel</Button>
                 <p className="dc__muted">

@@ -12,7 +12,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /* ---------- hard-coded seed data ---------- */
 function seed() {
-  return {
+  const data = {
     alerts: [
       { id: 'A-0142', ...near(0.002, 0.001), accuracyM: 5, headcount: 4, needs: ['medical'], urgent: true,
         note: 'Second floor, water rising.', phone: '09XX XXX XXXX', status: 'pending', createdAt: minutesAgo(3) },
@@ -21,7 +21,7 @@ function seed() {
       { id: 'A-0147', ...near(-0.006, 0.008), accuracyM: 12, headcount: 9, needs: ['food_water'], urgent: false,
         status: 'pending', createdAt: minutesAgo(11) },
       { id: 'A-0139', ...near(0.006, 0.010), headcount: 2, needs: ['trapped'], urgent: true,
-        status: 'responding', assignedTeamId: 'team-charlie', createdAt: minutesAgo(25) },
+        status: 'acknowledged', assignedTeamId: 'team-charlie', groupedWith: ['A-0143', 'A-0144'], createdAt: minutesAgo(25) },
       { id: 'A-0131', ...near(-0.010, -0.007), headcount: 6, needs: ['evacuation'], urgent: false,
         status: 'responding', assignedTeamId: 'team-delta', createdAt: minutesAgo(40) },
       { id: 'A-0120', ...near(0.010, 0.013), headcount: 3, needs: ['food_water'], urgent: false,
@@ -30,11 +30,14 @@ function seed() {
     teams: [
       { id: 'team-alpha', name: 'Alpha', members: 4, skills: ['Medical', 'Boat'], status: 'available', ...near(0.012, -0.010) },
       { id: 'team-bravo', name: 'Bravo', members: 5, skills: ['Medical', 'Rescue'], status: 'available', ...near(-0.004, 0.003) },
-      { id: 'team-charlie', name: 'Charlie', members: 4, skills: ['Evacuation'], status: 'en_route', alertId: 'A-0139', freeInMin: 12, ...near(0.006, 0.011) },
+      { id: 'team-charlie', name: 'Charlie', members: 4, skills: ['Evacuation'], status: 'dispatched', alertId: 'A-0139', freeInMin: 12, ...near(0.006, 0.011) },
       { id: 'team-delta', name: 'Delta', members: 6, skills: ['Rescue', 'Heavy equipment'], status: 'on_scene', alertId: 'A-0131', freeInMin: 20, ...near(-0.011, -0.008) },
       { id: 'team-echo', name: 'Echo', members: 3, skills: ['Medical'], status: 'off_duty', ...near(0.003, -0.015) },
     ],
   }
+  const ago = { 'team-alpha': 1, 'team-bravo': 2, 'team-charlie': 1, 'team-delta': 4, 'team-echo': 38 }
+  data.teams = data.teams.map((t) => ({ ...t, updatedAt: minutesAgo(ago[t.id]) }))
+  return data
 }
 
 let state = seed()
@@ -142,4 +145,10 @@ export function resetDemo() {
   state = seed()
   nextNumber = 148
   emit()
+}
+
+export async function messageTeam(teamId, text) {
+  await delay(400)
+  if (!state.teams.some((t) => t.id === teamId) || !text.trim()) throw new Error('INVALID')
+  // Demo only: the message is not stored anywhere.
 }

@@ -22,3 +22,6 @@
   font-size: 14px; font-weight: 500;
 }
 .map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+.mk--status { width: 34px; height: 34px; }
+.mk--status svg { display: block; }

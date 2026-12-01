@@ -15,3 +15,11 @@ export function waitTier(ms) {
   if (ms >= 5 * 60 * 1000) return 'amber'
   return 'normal'
 }
+
+// 'N min ago' under an hour, then the clock time
+export function formatAgo(ts, now = Date.now()) {
+  const min = Math.floor(Math.max(0, now - ts) / 60000)
+  if (min < 1) return 'just now'
+  if (min < 60) return `${min} min ago`
+  return new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).format(ts)
+}

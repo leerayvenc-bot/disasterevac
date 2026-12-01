@@ -7,3 +7,8 @@
 .badge--normal { background: #e2e8f0; color: #1e293b; }
 /* team statuses are outlined, so they never look like alert statuses */
 .badge--team { background: #fff; color: var(--color-ink); border: 2px solid var(--color-ink); }
+/* alert statuses */
+.badge--pending { background: var(--color-critical-tint); color: var(--color-critical-on-tint); }
+.badge--acknowledged { background: var(--status-acknowledged-tint); color: var(--status-acknowledged-on-tint); }
+.badge--responding { background: var(--color-primary-tint); color: var(--color-primary-on-tint); }
+.badge--resolved { background: #ccfbf1; color: #134e4a; }
