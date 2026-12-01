@@ -1,0 +1,145 @@
+// Hard-coded demo data. Everything lives in memory and resets when you reload the page.
+// The functions below keep the same names a real backend would use, so the screens
+// don't need to change if you add one later.
+
+const CENTER = { lat: 10.3157, lng: 123.8854 }
+const near = (dLat, dLng) => ({
+  lat: +(CENTER.lat + dLat).toFixed(5),
+  lng: +(CENTER.lng + dLng).toFixed(5),
+})
+const minutesAgo = (m) => Date.now() - m * 60 * 1000
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/* ---------- hard-coded seed data ---------- */
+function seed() {
+  return {
+    alerts: [
+      { id: 'A-0142', ...near(0.002, 0.001), accuracyM: 5, headcount: 4, needs: ['medical'], urgent: true,
+        note: 'Second floor, water rising.', phone: '09XX XXX XXXX', status: 'pending', createdAt: minutesAgo(3) },
+      { id: 'A-0145', ...near(0.007, -0.004), accuracyM: 8, headcount: 2, needs: ['trapped'], urgent: true,
+        status: 'pending', createdAt: minutesAgo(6) },
+      { id: 'A-0147', ...near(-0.006, 0.008), accuracyM: 12, headcount: 9, needs: ['food_water'], urgent: false,
+        status: 'pending', createdAt: minutesAgo(11) },
+      { id: 'A-0139', ...near(0.006, 0.010), headcount: 2, needs: ['trapped'], urgent: true,
+        status: 'responding', assignedTeamId: 'team-charlie', createdAt: minutesAgo(25) },
+      { id: 'A-0131', ...near(-0.010, -0.007), headcount: 6, needs: ['evacuation'], urgent: false,
+        status: 'responding', assignedTeamId: 'team-delta', createdAt: minutesAgo(40) },
+      { id: 'A-0120', ...near(0.010, 0.013), headcount: 3, needs: ['food_water'], urgent: false,
+        status: 'resolved', assignedTeamId: 'team-alpha', createdAt: minutesAgo(95) },
+    ],
+    teams: [
+      { id: 'team-alpha', name: 'Alpha', members: 4, skills: ['Medical', 'Boat'], status: 'available', ...near(0.012, -0.010) },
+      { id: 'team-bravo', name: 'Bravo', members: 5, skills: ['Medical', 'Rescue'], status: 'available', ...near(-0.004, 0.003) },
+      { id: 'team-charlie', name: 'Charlie', members: 4, skills: ['Evacuation'], status: 'en_route', alertId: 'A-0139', freeInMin: 12, ...near(0.006, 0.011) },
+      { id: 'team-delta', name: 'Delta', members: 6, skills: ['Rescue', 'Heavy equipment'], status: 'on_scene', alertId: 'A-0131', freeInMin: 20, ...near(-0.011, -0.008) },
+      { id: 'team-echo', name: 'Echo', members: 3, skills: ['Medical'], status: 'off_duty', ...near(0.003, -0.015) },
+    ],
+  }
+}
+
+let state = seed()
+let nextNumber = 148
+const alertSubs = new Set()
+const teamSubs = new Set()
+
+function emit() {
+  alertSubs.forEach((cb) => cb(state.alerts))
+  teamSubs.forEach((cb) => cb(state.teams))
+}
+
+/* ---------- fake sign-in (any email and password works) ---------- */
+const DEMO_PROFILE = { id: 'demo', name: 'Maria Santos', role: 'dispatcher', status: 'active' }
+const authSubs = new Set()
+const currentProfile = () => (sessionStorage.getItem('demo-signed-in') ? DEMO_PROFILE : null)
+
+export function subscribeAuth(cb) {
+  authSubs.add(cb)
+  cb(currentProfile())
+  return () => authSubs.delete(cb)
+}
+
+export async function signIn(email, password) {
+  await delay(500)
+  if (!email || !password) throw { code: 'auth/invalid-credential' }
+  sessionStorage.setItem('demo-signed-in', '1')
+  authSubs.forEach((cb) => cb(DEMO_PROFILE))
+}
+
+export async function signOutUser() {
+  sessionStorage.removeItem('demo-signed-in')
+  authSubs.forEach((cb) => cb(null))
+}
+
+/* ---------- "realtime" listeners (each returns an unsubscribe function) ---------- */
+// The first delivery waits 800 ms so the loading state is visible in the demo.
+export function subscribeAlerts(onData) {
+  const first = setTimeout(() => onData(state.alerts), 800)
+  alertSubs.add(onData)
+  return () => { clearTimeout(first); alertSubs.delete(onData) }
+}
+
+export function subscribeTeams(onData) {
+  const first = setTimeout(() => onData(state.teams), 800)
+  teamSubs.add(onData)
+  return () => { clearTimeout(first); teamSubs.delete(onData) }
+}
+
+/* ---------- actions ---------- */
+export async function dispatchTeam(alertId, teamId, message = '') {
+  await delay(600)
+  const alert = state.alerts.find((a) => a.id === alertId)
+  const team = state.teams.find((t) => t.id === teamId)
+  if (!alert || alert.status !== 'pending') throw new Error('ALREADY_DISPATCHED')
+  if (!team || team.status !== 'available') throw new Error('TEAM_UNAVAILABLE')
+  state = {
+    alerts: state.alerts.map((a) =>
+      a.id === alertId
+        ? { ...a, status: 'acknowledged', assignedTeamId: teamId, dispatchedAt: Date.now(), dispatchMessage: message.trim() }
+        : a),
+    teams: state.teams.map((t) => (t.id === teamId ? { ...t, status: 'dispatched', alertId, updatedAt: Date.now() } : t)),
+  }
+  emit()
+}
+
+export async function callInTeam(teamId) {
+  await delay(400)
+  const team = state.teams.find((t) => t.id === teamId)
+  if (!team || team.status !== 'off_duty') throw new Error('TEAM_UNAVAILABLE')
+  state = { ...state, teams: state.teams.map((t) => (t.id === teamId ? { ...t, status: 'available', updatedAt: Date.now() } : t)) }
+  emit()
+}
+
+/* ---------- demo controls (used by the Demo panel) ---------- */
+export function addDemoAlert(urgent) {
+  const needs = ['medical', 'trapped', 'food_water', 'evacuation']
+  const jitter = () => (Math.random() - 0.5) * 0.02
+  const alert = {
+    id: `A-${String(nextNumber++).padStart(4, '0')}`,
+    ...near(jitter(), jitter()),
+    accuracyM: 10,
+    headcount: 1 + Math.floor(Math.random() * 6),
+    needs: [needs[Math.floor(Math.random() * needs.length)]],
+    urgent,
+    status: 'pending',
+    createdAt: Date.now(),
+  }
+  state = { ...state, alerts: [...state.alerts, alert] }
+  emit()
+}
+
+export function makeAllTeamsBusy() {
+  state = {
+    ...state,
+    teams: state.teams.map((t) =>
+      t.status === 'available'
+        ? { ...t, status: 'on_scene', alertId: 'A-0120', freeInMin: t.name === 'Alpha' ? 12 : 15, updatedAt: Date.now() }
+        : t),
+  }
+  emit()
+}
+
+export function resetDemo() {
+  state = seed()
+  nextNumber = 148
+  emit()
+}

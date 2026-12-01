@@ -1,0 +1,24 @@
+.map { width: 100%; height: 100%; min-height: 600px; background: var(--color-map-bg); }
+
+.mk { position: relative; display: grid; place-items: center; font-weight: 700; color: #fff; }
+.mk--alert {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--status-pending); border: 4px solid #fff; font-size: 16px;
+}
+.mk--alert-normal { background: #475569; }
+.mk--selected::after {
+  content: ''; position: absolute; inset: -14px; border-radius: 50%;
+  border: 3px solid var(--color-primary);
+}
+.mk--team {
+  width: 36px; height: 36px; background: var(--color-ink); font-size: 14px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.mk--muted { background: var(--color-border-control); }
+
+.map-legend {
+  position: absolute; left: 16px; bottom: 16px; z-index: 500;
+  display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 14px;
+  font-size: 14px; font-weight: 500;
+}
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }

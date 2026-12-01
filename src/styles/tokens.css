@@ -1,0 +1,52 @@
+:root {
+  /* neutrals */
+  --color-ink: #0f172a;
+  --color-text: #0f172a;
+  --color-text-strong: #334155;
+  --color-text-muted: #475569;
+  --color-bg-page: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-border: #cbd5e1;
+  --color-border-control: #64748b;
+  --color-map-bg: #e2e8f0;
+  --color-map-block: #cbd5e1;
+  --color-map-water: #bfdbfe;
+  /* action */
+  --color-primary: #1d4ed8;
+  --color-primary-tint: #dbeafe;
+  --color-primary-on-tint: #1e3a8a;
+  --color-critical: #b91c1c;
+  --color-critical-tint: #fee2e2;
+  --color-critical-on-tint: #7f1d1d;
+  /* alert status */
+  --status-pending: #b91c1c;
+  --status-acknowledged: #b45309;
+  --status-responding: #1d4ed8;
+  --status-resolved: #0f766e;
+  --status-acknowledged-tint: #fef3c7;
+  --status-acknowledged-on-tint: #78350f;
+  /* feedback */
+  --color-success: #166534;
+  --color-success-tint: #dcfce7;
+  --color-warning-tint: #fef3c7;
+  --color-warning-border: #b45309;
+  --color-warning-on-tint: #78350f;
+  /* app header */
+  --color-header-bg: #0f172a;
+  --color-header-text: #cbd5e1;
+  --color-header-accent: #93c5fd;
+  --color-live: #86efac;
+  --color-connecting: #fcd34d;
+  --color-offline: #fca5a5;
+  /* wait timer */
+  --timer-late-bg: #7f1d1d;
+  --timer-late-text: #ffffff;
+  /* radius */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-pill: 99px;
+  /* focus */
+  --focus-ring: 3px solid #0f172a;
+}
