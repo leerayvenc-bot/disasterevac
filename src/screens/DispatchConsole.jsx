@@ -6,8 +6,9 @@ import Button from '../components/Button'
 import MapView from '../components/MapView'
 import WaitTimer from '../components/WaitTimer'
 import { useLive } from '../hooks/useLive'
+import AddTeamDialog from '../components/AddTeamDialog'
 import RejectDialog from '../components/RejectDialog'
-import { callInTeam, dispatchTeam, rejectAlert } from '../data/service'
+import { addTeam, callInTeam, dispatchTeam, rejectAlert } from '../data/service'
 import { etaMinutes, formatCoords, formatKm, haversineKm } from '../utils/geo'
 import { alertTitle, byPriority, shortId } from '../utils/labels'
 import './DispatchConsole.css'
@@ -83,6 +84,7 @@ export default function DispatchConsole() {
   const [snack, setSnack] = useState(null)
   const [banner, setBanner] = useState(null)
   const [rejecting, setRejecting] = useState(false)
+  const [adding, setAdding] = useState(false)
   const ready = useRef(false)
   const seen = useRef(new Set())
   const snackTimer = useRef(null)
@@ -175,6 +177,19 @@ export default function DispatchConsole() {
     } catch (err) {
       if (err.message === 'ALREADY_HANDLED') notify('Another dispatcher already handled this alert.', 'error')
       else notify('Could not reject. Try again.', 'error')
+      return false
+    }
+  }
+
+  // returns true on success, or an error message for the dialog to show
+  async function onAddTeam(form) {
+    try {
+      const team = await addTeam(form)
+      notify(`Team ${team.name} added. ${team.status === 'available' ? 'They are available to dispatch.' : 'They are off duty.'}`)
+      return true
+    } catch (err) {
+      if (err.message === 'DUPLICATE_NAME') return 'A team with that name already exists.'
+      notify('Could not add the team. Try again.', 'error')
       return false
     }
   }
@@ -322,7 +337,10 @@ export default function DispatchConsole() {
                   <textarea id="msg" className="panel__textarea" rows={2} maxLength={200} placeholder="e.g. Bring stretcher"
                     value={message} onChange={(e) => setMessage(e.target.value)} style={{ marginTop: 6 }} />
                 </div>
-                <Link className="dc__link" to={`/app/teams?alert=${selected.id}`}>View all teams</Link>
+                <div className="panel__links">
+                  <Link className="dc__link" to={`/app/teams?alert=${selected.id}`}>View all teams</Link>
+                  <button type="button" className="dc__link dc__linkbtn" onClick={() => setAdding(true)}>Add field responder</button>
+                </div>
                 <Button size="lg" loading={sending} disabled={!chosenTeams.length} onClick={onDispatch}>
                   {chosenTeams.length ? `Dispatch ${chosenTeams.length > 1 ? 'Teams' : 'Team'} ${chosenNames}` : 'Select a team'}
                 </Button>
@@ -356,6 +374,7 @@ export default function DispatchConsole() {
                   </div>
                 ))}
                 {offDuty && <Button size="lg" loading={sending} onClick={onCallIn}>Call in Team {offDuty.name}</Button>}
+                <Button variant="secondary" onClick={() => setAdding(true)}>Add field responder</Button>
                 <div className="panel__pair">
                   <Button variant="secondary" onClick={() => setSelectedId(null)}>Keep in queue</Button>
                   <Button variant="danger" onClick={() => setRejecting(true)}>Reject</Button>
@@ -372,6 +391,8 @@ export default function DispatchConsole() {
       {rejecting && selected && (
         <RejectDialog alert={selected} onConfirm={onReject} onClose={() => setRejecting(false)} />
       )}
+
+      {adding && <AddTeamDialog onClose={() => setAdding(false)} onAdd={onAddTeam} />}
 
       {snack && (
         <div className={`dc-snack dc-snack--${snack.tone}`} role={snack.tone === 'error' ? 'alert' : 'status'}>

@@ -129,6 +129,27 @@ export async function rejectAlert(alertId, reason) {
   emit()
 }
 
+// Add a new field responder team to the roster. It appears at a random spot near the map center.
+export async function addTeam({ name, members, skills = [], status = 'available' }) {
+  await delay(500)
+  const clean = (name || '').trim()
+  if (!clean) throw new Error('NAME_REQUIRED')
+  if (state.teams.some((t) => t.name.toLowerCase() === clean.toLowerCase())) throw new Error('DUPLICATE_NAME')
+  const jitter = () => (Math.random() - 0.5) * 0.02
+  const team = {
+    id: `team-${clean.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`,
+    name: clean,
+    members: Math.max(1, Math.min(20, Number(members) || 1)),
+    skills,
+    status: status === 'off_duty' ? 'off_duty' : 'available',
+    ...near(jitter(), jitter()),
+    updatedAt: Date.now(),
+  }
+  state = { ...state, teams: [...state.teams, team] }
+  emit()
+  return team
+}
+
 export async function callInTeam(teamId) {
   await delay(400)
   const team = state.teams.find((t) => t.id === teamId)

@@ -4,7 +4,8 @@ import { ArrowRight, Check, MapPin, Minus } from 'lucide-react'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
 import Snack, { useSnack } from '../components/Snack'
-import { callInTeam, messageTeam } from '../data/service'
+import AddTeamDialog from '../components/AddTeamDialog'
+import { addTeam, callInTeam, messageTeam } from '../data/service'
 import { useLive } from '../hooks/useLive'
 import { useNow } from '../hooks/useNow'
 import { NEED_LABELS, shortId } from '../utils/labels'
@@ -59,6 +60,7 @@ export default function TeamsRoster() {
   const [snack, notify] = useSnack()
   const [messaging, setMessaging] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [adding, setAdding] = useState(false)
 
   const target = alerts.find((a) => a.id === params.get('alert') && a.status === 'pending') || null
 
@@ -98,6 +100,19 @@ export default function TeamsRoster() {
     }
   }
 
+  // returns true on success, or an error message for the dialog to show
+  async function onAdd(form) {
+    try {
+      const team = await addTeam(form)
+      notify(`Team ${team.name} added. ${team.status === 'available' ? 'They are available to dispatch.' : 'They are off duty.'}`)
+      return true
+    } catch (err) {
+      if (err.message === 'DUPLICATE_NAME') return 'A team with that name already exists.'
+      notify('Could not add the team. Try again.', 'error')
+      return false
+    }
+  }
+
   async function onSend(text) {
     try {
       await messageTeam(messaging.id, text)
@@ -116,7 +131,10 @@ export default function TeamsRoster() {
   return (
     <div className="tr" aria-busy={status === 'loading' || undefined}>
       <div className="tr__head">
-        <h1>Field teams</h1>
+        <div className="tr__title">
+          <h1>Field teams</h1>
+          <Button onClick={() => setAdding(true)}>Add field responder</Button>
+        </div>
         <div className="tr__counts" aria-label="Team counts">
           {badge('Available', counts.available, STATUS.available.icon)}
           {badge('En route', counts.enRoute, STATUS.en_route.icon)}
@@ -177,6 +195,7 @@ export default function TeamsRoster() {
       </div>
 
       {messaging && <MessageDialog key={messaging.id} team={messaging} onClose={() => setMessaging(null)} onSend={onSend} />}
+      {adding && <AddTeamDialog onClose={() => setAdding(false)} onAdd={onAdd} />}
       <Snack snack={snack} />
     </div>
   )

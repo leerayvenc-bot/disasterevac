@@ -112,3 +112,5 @@
 .sk-row { display: flex; align-items: center; gap: 12px; padding: 14px; background: #fff; border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
 
 .dc__link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary); font-weight: 500; }
+.panel__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.dc__linkbtn { background: none; border: 0; padding: 0; font-size: inherit; font-family: inherit; text-decoration: underline; cursor: pointer; }
