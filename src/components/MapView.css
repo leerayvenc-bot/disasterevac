@@ -1,4 +1,4 @@
-.map { width: 100%; height: 100%; min-height: 600px; background: var(--color-map-bg); }
+.map { width: 100%; height: 100%; min-height: 300px; background: var(--color-map-bg); }
 
 .mk { position: relative; display: grid; place-items: center; font-weight: 700; color: #fff; }
 .mk--alert {

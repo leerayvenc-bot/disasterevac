@@ -26,3 +26,15 @@
   min-height: 44px; padding: 0 14px; border-radius: var(--radius-md);
   background: #1e293b; color: #fff; border: 1px solid #475569; font-weight: 600;
 }
+
+.hdr__right { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 1023px) {
+  .hdr__user { display: none; }
+}
+@media (max-width: 767px) {
+  .hdr { padding: 8px 16px; row-gap: 4px; }
+  .hdr__sub { display: none; }
+  .hdr__nav { order: 3; width: 100%; }
+  .hdr__link { flex: 1; justify-content: center; }
+  .hdr__right { gap: 10px; }
+}

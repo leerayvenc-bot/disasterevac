@@ -7,6 +7,7 @@ import MapView from '../components/MapView'
 import StatusIcon, { STATUS_LABEL } from '../components/StatusIcon'
 import StatusTrack from '../components/StatusTrack'
 import { useLive } from '../hooks/useLive'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
 import { formatCoords } from '../utils/geo'
 import { alertTitle, shortId } from '../utils/labels'
@@ -22,8 +23,8 @@ const FILTERS = [['all', 'All'], ['pending', 'Pending'], ['responding', 'Respond
 
 function LoadingView() {
   return (
-    <div className="ad" aria-busy="true">
-      <div className="ad__kpis">
+    <div className="alerts" aria-busy="true">
+      <div className="alerts__kpis">
         {KPI_ORDER.map((k) => (
           <div key={k} className="card kpi" aria-hidden="true">
             <div className="skeleton" style={{ width: 24, height: 24, borderRadius: '50%' }} />
@@ -34,12 +35,12 @@ function LoadingView() {
           </div>
         ))}
       </div>
-      <div className="ad__main">
-        <section className="ad__list">
-          <div className="ad__head"><h2>Active alerts</h2></div>
+      <div className="alerts__main">
+        <section className="alerts__list">
+          <div className="alerts__head"><h2>Active alerts</h2></div>
           {[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 68, borderRadius: 14 }} aria-hidden="true" />)}
         </section>
-        <section className="ad__map" style={{ alignItems: 'center', justifyContent: 'center', background: 'var(--color-map-bg)' }}>
+        <section className="alerts__map" style={{ alignItems: 'center', justifyContent: 'center', background: 'var(--color-map-bg)' }}>
           <div className="card" role="status" style={{ padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center', fontWeight: 600 }}>
             <div className="spinner" />Loading map and live alerts…
           </div>
@@ -53,6 +54,7 @@ export default function AlertsDashboard() {
   const { alerts, status } = useLive()
   const navigate = useNavigate()
   const now = useNow()
+  const phone = useMediaQuery('(max-width: 767px)')
   const [filter, setFilter] = useState('all')
   const [selectedId, setSelectedId] = useState(null)
 
@@ -72,8 +74,8 @@ export default function AlertsDashboard() {
   if (status === 'loading') return <LoadingView />
 
   return (
-    <div className="ad">
-      <div className="ad__kpis">
+    <div className="alerts">
+      <div className="alerts__kpis">
         {KPI_ORDER.map((k) => (
           <div key={k} className="card kpi">
             <StatusIcon status={k} />
@@ -85,11 +87,11 @@ export default function AlertsDashboard() {
         ))}
       </div>
 
-      <div className="ad__main">
-        <section className="ad__list" aria-label="Active alerts">
-          <div className="ad__head">
+      <div className="alerts__main">
+        <section className="alerts__list" aria-label="Active alerts">
+          <div className="alerts__head">
             <h2>Active alerts</h2>
-            <span className="ad__muted">Newest first</span>
+            <span className="alerts__muted">Newest first</span>
           </div>
           <div className="chips" role="group" aria-label="Filter alerts">
             {FILTERS.map(([key, label]) => (
@@ -98,10 +100,10 @@ export default function AlertsDashboard() {
           </div>
 
           {visible.length === 0 ? (
-            <div className="card ad__empty">
-              <div className="ad__empty-icon"><Check size={28} aria-hidden="true" /></div>
+            <div className="card alerts__empty">
+              <div className="alerts__empty-icon"><Check size={28} aria-hidden="true" /></div>
               <strong style={{ fontSize: 18 }}>No active alerts</strong>
-              <span className="ad__muted">
+              <span className="alerts__muted">
                 {filter === 'all' ? 'New alerts appear here instantly.' : 'Nothing matches this filter.'}
               </span>
             </div>
@@ -126,9 +128,9 @@ export default function AlertsDashboard() {
           )}
         </section>
 
-        <section className="ad__map" aria-label="Alert map">
+        <section className="alerts__map" aria-label="Alert map">
           <MapView alerts={alerts} selectedId={selected?.id} onSelectAlert={setSelectedId}
-            center={MAP_CENTER} markerMode="status" showTeams={false} offsetX={180} />
+            center={MAP_CENTER} markerMode="status" showTeams={false} offsetX={phone ? 0 : 180} />
           {selected && (
             <aside className="card detail" aria-label="Alert details">
               <div className="detail__top">
@@ -144,7 +146,7 @@ export default function AlertsDashboard() {
               </div>
               <StatusTrack current={selected.status} />
               <Button onClick={() => navigate(`/app/dispatch?alert=${selected.id}`)}>Open in Dispatch</Button>
-              <p className="ad__muted">View only. Dispatchers assign teams and update status, which only moves forward.</p>
+              <p className="alerts__muted">View only. Dispatchers assign teams and update status, which only moves forward.</p>
             </aside>
           )}
         </section>

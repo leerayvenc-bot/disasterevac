@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import AppHeader from './components/AppHeader'
+import ErrorBoundary from './components/ErrorBoundary'
 import DemoControls from './components/DemoControls'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { LiveProvider } from './hooks/useLive'
@@ -21,7 +22,7 @@ function RequireDispatcher() {
     <LiveProvider>
       <div className="app">
         <AppHeader />
-        <main className="app__main"><Outlet /></main>
+        <main className="app__main"><ErrorBoundary><Outlet /></ErrorBoundary></main>
         <DemoControls />
       </div>
     </LiveProvider>

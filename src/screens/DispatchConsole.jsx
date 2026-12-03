@@ -169,7 +169,7 @@ export default function DispatchConsole() {
   if (status === 'error') {
     return (
       <div className="dc">
-        <div className="card empty" role="alert" style={{ flex: 1 }}>
+        <div className="card empty dc__full" role="alert">
           <AlertTriangle size={32} aria-hidden="true" />
           <div className="empty__title">Couldn’t load live data</div>
           <div className="empty__body">
@@ -226,7 +226,7 @@ export default function DispatchConsole() {
         {/* ---------- map ---------- */}
         <section className="dc__map" aria-label="Map">
           {bannerAlert && (
-            <div className="card dc-banner" role="alert">
+            <div className="card dc-alert" role="alert">
               <div>
                 <strong>New urgent alert</strong>
                 <div>{shortId(bannerAlert.id)} · {alertTitle(bannerAlert)} · just now</div>

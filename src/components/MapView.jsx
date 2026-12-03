@@ -36,15 +36,17 @@ const teamIcon = (team) =>
     html: `<div class="mk mk--team ${team.status === 'available' ? '' : 'mk--muted'}">${team.name.slice(0, 1)}</div>`,
   })
 
-function Recenter({ target, offsetX }) {
+function Recenter({ target, offsetX = 0 }) {
   const map = useMap()
   useEffect(() => {
-    if (!target) return
-    const zoom = Math.max(map.getZoom(), 15)
+    if (!target || !Number.isFinite(target.lat) || !Number.isFinite(target.lng)) return
+    const size = map.getSize()
+    if (!size.x || !size.y) return // map not laid out yet: skip instead of crashing
+    const zoom = Math.max(map.getZoom() || 0, 15)
     // offsetX shifts the view so the marker is not hidden behind a docked card on the right
     const point = map.project([target.lat, target.lng], zoom)
-    point.x += offsetX
-    map.flyTo(map.unproject(point, zoom), zoom, { duration: 0.6 })
+    point.x += Number(offsetX) || 0
+    map.setView(map.unproject(point, zoom), zoom, { animate: true })
   }, [target, map, offsetX])
   return null
 }

@@ -126,39 +126,39 @@ export default function TeamsRoster() {
       </div>
 
       {target && (
-        <div className="tr__banner">
+        <div className="tr__notice">
           <strong>Assigning to {shortId(target.id)}</strong>
           {' · '}{(target.needs || []).map((n) => NEED_LABELS[n]).join(', ')} · {target.headcount} people · {target.urgent ? 'Urgent' : 'Normal'}. Pick an available team.
         </div>
       )}
 
       <div className="card tr__tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Team</th><th scope="col">Status</th><th scope="col">Members</th>
-              <th scope="col">Skills</th><th scope="col">Assignment</th><th scope="col">Last update</th>
-              <th scope="col"><span className="visually-hidden">Action</span></th>
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Team</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Members</th>
+              <th scope="col" role="columnheader">Skills</th><th scope="col" role="columnheader">Assignment</th><th scope="col" role="columnheader">Last update</th>
+              <th scope="col" role="columnheader"><span className="visually-hidden">Action</span></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {status === 'loading'
               ? [0, 1, 2, 3, 4].map((i) => (
-                  <tr key={i} aria-hidden="true">
-                    <td colSpan={7}><div className="skeleton" style={{ height: 24 }} /></td>
+                  <tr key={i} role="row" aria-hidden="true">
+                    <td role="cell" colSpan={7}><div className="skeleton" style={{ height: 24 }} /></td>
                   </tr>
                 ))
               : teams.map((t) => {
                   const st = STATUS[t.status] || STATUS.available
                   return (
-                    <tr key={t.id}>
-                      <td><strong>{t.name}</strong></td>
-                      <td><Badge variant="team" icon={st.icon}>{st.label}</Badge></td>
-                      <td>{t.members}</td>
-                      <td>{(t.skills || []).join(', ')}</td>
-                      <td>{assignmentText(t)}</td>
-                      <td className="tr__muted">{formatAgo(t.updatedAt, now)}</td>
-                      <td>
+                    <tr key={t.id} role="row">
+                      <td role="cell" data-label="Team"><strong>{t.name}</strong></td>
+                      <td role="cell" data-label="Status"><Badge variant="team" icon={st.icon}>{st.label}</Badge></td>
+                      <td role="cell" data-label="Members">{t.members}</td>
+                      <td role="cell" data-label="Skills">{(t.skills || []).join(', ')}</td>
+                      <td role="cell" data-label="Assignment">{assignmentText(t)}</td>
+                      <td role="cell" data-label="Last update" className="tr__muted">{formatAgo(t.updatedAt, now)}</td>
+                      <td role="cell" className="tr__action">
                         {t.status === 'available' && (
                           <Button onClick={() => goDispatch(t)}>{target ? `Assign to ${shortId(target.id)}` : 'Dispatch'}</Button>
                         )}

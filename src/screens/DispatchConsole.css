@@ -1,11 +1,28 @@
-.dc { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 24px 24px; flex: 1; align-items: stretch; }
-.dc__queue { flex: 0 0 340px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; }
+/* Desktop: queue | map | assign panel. Tablet: map on top, queue and panel below. Phone: one column. */
+.dc {
+  display: grid; gap: 16px; padding: 16px 24px 24px; flex: 1; align-content: start; align-items: stretch;
+  grid-template-columns: 340px minmax(300px, 1fr) 360px;
+  grid-template-areas: "queue map panel";
+}
+.dc__queue { grid-area: queue; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .dc__map {
-  flex: 1 1 380px; min-width: 300px; min-height: 600px; position: relative; display: flex;
+  grid-area: map; min-width: 0; min-height: 600px; position: relative; display: flex;
   border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--color-border);
 }
-.dc__map > div:first-of-type { flex: 1; }
-.dc__panel { flex: 0 0 360px; max-width: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start; }
+.dc__map > div:first-of-type { flex: 1; min-width: 0; }
+.dc__panel { grid-area: panel; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-self: start; }
+.dc__full { grid-column: 1 / -1; grid-area: auto; }
+
+@media (max-width: 1199px) {
+  .dc { grid-template-columns: 1fr 1fr; grid-template-areas: "map map" "queue panel"; }
+  .dc__map { min-height: 440px; }
+}
+@media (max-width: 767px) {
+  .dc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "queue" "panel" "map"; padding: 12px 16px 16px; gap: 12px; }
+  .dc__map { min-height: 340px; }
+  .dc__panel { align-self: stretch; }
+  .dc-alert { flex-wrap: wrap; }
+}
 
 .dc__head { display: flex; justify-content: space-between; align-items: baseline; }
 .dc__head h2 { font-size: 20px; }
@@ -40,7 +57,7 @@
 .empty--panel .empty__icon { background: transparent; color: var(--color-border-control); }
 
 /* urgent alert banner over the map */
-.dc-banner {
+.dc-alert {
   position: absolute; z-index: 1000; left: 16px; right: 16px; top: 16px; padding: 12px 14px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   border: 2px solid var(--color-critical); font-size: 15px;

@@ -50,3 +50,7 @@ input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .spinner { animation: none; }
 }
+
+@media (max-width: 767px) {
+  .snack, .dc-snack { width: calc(100% - 32px); text-align: center; }
+}

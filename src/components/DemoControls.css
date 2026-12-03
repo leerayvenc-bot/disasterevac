@@ -7,3 +7,10 @@
 }
 .demo__title { font-size: 14px; font-weight: 700; color: var(--color-text-muted); margin-right: 6px; }
 .demo .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
+
+@media (max-width: 767px) {
+  .demo { flex-wrap: nowrap; overflow-x: auto; padding: 8px 12px; }
+  .demo .btn { flex: none; }
+  .demo__title { display: none; }
+  .demo-spacer { height: 64px; }
+}
