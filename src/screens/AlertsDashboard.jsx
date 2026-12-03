@@ -60,13 +60,15 @@ export default function AlertsDashboard() {
 
   const counts = useMemo(() => {
     const c = { pending: 0, acknowledged: 0, responding: 0, resolved: 0 }
-    alerts.forEach((a) => { c[a.status] += 1 })
+    alerts.forEach((a) => { if (a.status in c) c[a.status] += 1 })
     return c
   }, [alerts])
 
+  // rejected alerts are closed out by the dispatcher, so they stay off the dashboard
+  const shown = useMemo(() => alerts.filter((a) => a.status !== 'rejected'), [alerts])
   const active = useMemo(
-    () => alerts.filter((a) => a.status !== 'resolved').sort((a, b) => b.createdAt - a.createdAt),
-    [alerts],
+    () => shown.filter((a) => a.status !== 'resolved').sort((a, b) => b.createdAt - a.createdAt),
+    [shown],
   )
   const visible = active.filter((a) => filter === 'all' || a.status === filter)
   const selected = visible.find((a) => a.id === selectedId) || visible[0] || null
@@ -129,7 +131,7 @@ export default function AlertsDashboard() {
         </section>
 
         <section className="alerts__map" aria-label="Alert map">
-          <MapView alerts={alerts} selectedId={selected?.id} onSelectAlert={setSelectedId}
+          <MapView alerts={shown} selectedId={selected?.id} onSelectAlert={setSelectedId}
             center={MAP_CENTER} markerMode="status" showTeams={false} offsetX={phone ? 0 : 180} />
           {selected && (
             <aside className="card detail" aria-label="Alert details">

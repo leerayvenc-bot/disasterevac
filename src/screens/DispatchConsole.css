@@ -80,6 +80,8 @@
 .panel__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--color-text-strong); }
 .panel__row .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
 .panel__label { font-weight: 600; }
+.panel__pair { display: flex; gap: 10px; }
+.panel__pair .btn { flex: 1; }
 
 .teams { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .teams legend { font-weight: 600; margin-bottom: 8px; padding: 0; }

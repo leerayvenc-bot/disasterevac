@@ -6,7 +6,8 @@ import Button from '../components/Button'
 import MapView from '../components/MapView'
 import WaitTimer from '../components/WaitTimer'
 import { useLive } from '../hooks/useLive'
-import { callInTeam, dispatchTeam } from '../data/service'
+import RejectDialog from '../components/RejectDialog'
+import { callInTeam, dispatchTeam, rejectAlert } from '../data/service'
 import { etaMinutes, formatCoords, formatKm, haversineKm } from '../utils/geo'
 import { alertTitle, byPriority, shortId } from '../utils/labels'
 import './DispatchConsole.css'
@@ -75,11 +76,13 @@ export default function DispatchConsole() {
   const queue = useMemo(() => alerts.filter((a) => a.status === 'pending').sort(byPriority), [alerts])
 
   const [selectedId, setSelectedId] = useState(null)
-  const [choice, setChoice] = useState({ alertId: null, teamId: null })
+  // teamIds is null until the dispatcher touches the list; then the nearest team is preselected
+  const [choice, setChoice] = useState({ alertId: null, teamIds: null })
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [snack, setSnack] = useState(null)
   const [banner, setBanner] = useState(null)
+  const [rejecting, setRejecting] = useState(false)
   const ready = useRef(false)
   const seen = useRef(new Set())
   const snackTimer = useRef(null)
@@ -93,7 +96,7 @@ export default function DispatchConsole() {
       const pick = queue.find((a) => a.id === params.get('alert')) || queue[0]
       if (pick) {
         setSelectedId(pick.id)
-        if (params.get('team')) setChoice({ alertId: pick.id, teamId: params.get('team') })
+        if (params.get('team')) setChoice({ alertId: pick.id, teamIds: [params.get('team')] })
       }
       return
     }
@@ -118,11 +121,19 @@ export default function DispatchConsole() {
       .sort((a, b) => a.km - b.km)
   }, [teams, selected])
 
-  const teamId =
-    choice.alertId === selected?.id && candidates.some((c) => c.id === choice.teamId)
-      ? choice.teamId
-      : candidates[0]?.id ?? null
-  const chosen = candidates.find((c) => c.id === teamId) || null
+  const touched = choice.alertId === selected?.id && choice.teamIds
+  const pickedIds = touched
+    ? candidates.filter((c) => choice.teamIds.includes(c.id)).map((c) => c.id)
+    : candidates.length ? [candidates[0].id] : []
+  // candidates are sorted nearest first, so chosenTeams[0] is the closest picked team
+  const chosenTeams = candidates.filter((c) => pickedIds.includes(c.id))
+  const chosen = chosenTeams[0] || null
+  const chosenNames = chosenTeams.map((t) => t.name).join(' + ')
+
+  function toggleTeam(id) {
+    const next = pickedIds.includes(id) ? pickedIds.filter((x) => x !== id) : [...pickedIds, id]
+    setChoice({ alertId: selected.id, teamIds: next })
+  }
   const busyTeams = teams.filter((t) => t.status !== 'available')
   const offDuty = teams.find((t) => t.status === 'off_duty')
   const bannerAlert = banner && queue.find((a) => a.id === banner.id)
@@ -134,20 +145,37 @@ export default function DispatchConsole() {
   }
 
   async function onDispatch() {
-    if (!selected || !chosen) return
+    if (!selected || !chosenTeams.length) return
     setSending(true)
     try {
-      await dispatchTeam(selected.id, chosen.id, message)
+      await dispatchTeam(selected.id, chosenTeams.map((t) => t.id), message)
       const next = queue.find((a) => a.id !== selected.id)
       setSelectedId(next ? next.id : null)
       setMessage('')
-      notify(`Team ${chosen.name} dispatched to ${shortId(selected.id)}.`)
+      notify(`${chosenTeams.length > 1 ? 'Teams' : 'Team'} ${chosenNames} dispatched to ${shortId(selected.id)}.`)
     } catch (err) {
       if (err.message === 'ALREADY_DISPATCHED') notify('Already dispatched by another dispatcher.', 'error')
-      else if (err.message === 'TEAM_UNAVAILABLE') notify(`Team ${chosen.name} is no longer available. Pick another team.`, 'error')
+      else if (err.message === 'TEAM_UNAVAILABLE') notify('A selected team is no longer available. Review the list and try again.', 'error')
       else notify('Could not dispatch. Check your connection and try again.', 'error')
     } finally {
       setSending(false)
+    }
+  }
+
+  // returns true when the alert was rejected, so the dialog can close itself
+  async function onReject(reason) {
+    if (!selected) return false
+    try {
+      await rejectAlert(selected.id, reason)
+      const next = queue.find((a) => a.id !== selected.id)
+      setSelectedId(next ? next.id : null)
+      setMessage('')
+      notify(`${shortId(selected.id)} rejected. Reason recorded.`)
+      return true
+    } catch (err) {
+      if (err.message === 'ALREADY_HANDLED') notify('Another dispatcher already handled this alert.', 'error')
+      else notify('Could not reject. Try again.', 'error')
+      return false
     }
   }
 
@@ -276,11 +304,11 @@ export default function DispatchConsole() {
             {candidates.length > 0 ? (
               <>
                 <fieldset className="teams">
-                  <legend>Nearest available teams</legend>
+                  <legend>Nearest available teams <span className="dc__muted">(select one or more)</span></legend>
                   {candidates.map((t) => (
-                    <label key={t.id} className={`team${t.id === teamId ? ' team--sel' : ''}`}>
-                      <input type="radio" name="team" checked={t.id === teamId}
-                        onChange={() => setChoice({ alertId: selected.id, teamId: t.id })} />
+                    <label key={t.id} className={`team${pickedIds.includes(t.id) ? ' team--sel' : ''}`}>
+                      <input type="checkbox" name="team" checked={pickedIds.includes(t.id)}
+                        onChange={() => toggleTeam(t.id)} />
                       <span className="team__body">
                         <span className="team__name">Team {t.name}</span>
                         <span className="team__sub">{(t.skills || []).join(', ')} · {t.members} members</span>
@@ -295,10 +323,15 @@ export default function DispatchConsole() {
                     value={message} onChange={(e) => setMessage(e.target.value)} style={{ marginTop: 6 }} />
                 </div>
                 <Link className="dc__link" to={`/app/teams?alert=${selected.id}`}>View all teams</Link>
-                <Button size="lg" loading={sending} onClick={onDispatch}>Dispatch Team {chosen?.name}</Button>
-                <Button variant="secondary" onClick={() => setSelectedId(null)}>Cancel</Button>
+                <Button size="lg" loading={sending} disabled={!chosenTeams.length} onClick={onDispatch}>
+                  {chosenTeams.length ? `Dispatch ${chosenTeams.length > 1 ? 'Teams' : 'Team'} ${chosenNames}` : 'Select a team'}
+                </Button>
+                <div className="panel__pair">
+                  <Button variant="secondary" onClick={() => setSelectedId(null)}>Cancel</Button>
+                  <Button variant="danger" onClick={() => setRejecting(true)}>Reject</Button>
+                </div>
                 <p className="dc__muted">
-                  Team {chosen?.name} is notified at once. The alert becomes Acknowledged, then Responding when they depart.
+                  {chosenTeams.length > 1 ? `Teams ${chosenNames} are` : `Team ${chosenNames || '…'} is`} notified at once. The alert becomes Acknowledged, then Responding when they depart.
                 </p>
               </>
             ) : (
@@ -323,7 +356,10 @@ export default function DispatchConsole() {
                   </div>
                 ))}
                 {offDuty && <Button size="lg" loading={sending} onClick={onCallIn}>Call in Team {offDuty.name}</Button>}
-                <Button variant="secondary" onClick={() => setSelectedId(null)}>Keep in queue</Button>
+                <div className="panel__pair">
+                  <Button variant="secondary" onClick={() => setSelectedId(null)}>Keep in queue</Button>
+                  <Button variant="danger" onClick={() => setRejecting(true)}>Reject</Button>
+                </div>
                 <p className="dc__muted">
                   If you keep it in the queue, the alert stays Pending and its wait timer keeps running. You’ll be notified when a team is free.
                 </p>
@@ -332,6 +368,10 @@ export default function DispatchConsole() {
           </aside>
         )}
       </div>
+
+      {rejecting && selected && (
+        <RejectDialog alert={selected} onConfirm={onReject} onClose={() => setRejecting(false)} />
+      )}
 
       {snack && (
         <div className={`dc-snack dc-snack--${snack.tone}`} role={snack.tone === 'error' ? 'alert' : 'status'}>

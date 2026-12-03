@@ -10,6 +10,8 @@
 .btn--primary { background: var(--color-primary); color: #fff; }
 .btn--primary:hover:not(:disabled) { background: #1e40af; }
 .btn--critical { background: var(--color-critical); color: #fff; }
+.btn--danger { background: #fff; color: var(--color-critical); border-color: var(--color-critical); }
+.btn--danger:hover:not(:disabled) { background: var(--color-critical-tint); }
 .btn--secondary { background: #fff; color: var(--color-primary); border-color: var(--color-primary); }
 .btn--secondary:hover:not(:disabled) { background: var(--color-primary-tint); }
 .btn--link {

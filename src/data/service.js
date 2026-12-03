@@ -88,18 +88,43 @@ export function subscribeTeams(onData) {
 }
 
 /* ---------- actions ---------- */
-export async function dispatchTeam(alertId, teamId, message = '') {
+// teamIds can be one id or an array, so several responder teams can go to the same alert.
+export async function dispatchTeam(alertId, teamIds, message = '') {
   await delay(600)
+  const ids = [].concat(teamIds)
   const alert = state.alerts.find((a) => a.id === alertId)
-  const team = state.teams.find((t) => t.id === teamId)
   if (!alert || alert.status !== 'pending') throw new Error('ALREADY_DISPATCHED')
-  if (!team || team.status !== 'available') throw new Error('TEAM_UNAVAILABLE')
+  if (!ids.length) throw new Error('TEAM_UNAVAILABLE')
+  // check every team first so a failure never leaves the dispatch half done
+  const bad = ids.find((id) => state.teams.find((t) => t.id === id)?.status !== 'available')
+  if (bad) {
+    const err = new Error('TEAM_UNAVAILABLE')
+    err.teamId = bad
+    throw err
+  }
   state = {
     alerts: state.alerts.map((a) =>
       a.id === alertId
-        ? { ...a, status: 'acknowledged', assignedTeamId: teamId, dispatchedAt: Date.now(), dispatchMessage: message.trim() }
+        ? { ...a, status: 'acknowledged', assignedTeamId: ids[0], assignedTeamIds: ids, dispatchedAt: Date.now(), dispatchMessage: message.trim() }
         : a),
-    teams: state.teams.map((t) => (t.id === teamId ? { ...t, status: 'dispatched', alertId, updatedAt: Date.now() } : t)),
+    teams: state.teams.map((t) => (ids.includes(t.id) ? { ...t, status: 'dispatched', alertId, updatedAt: Date.now() } : t)),
+  }
+  emit()
+}
+
+// Reject a pending alert instead of dispatching a team (false alarm, duplicate, ...).
+// A reason is required and is stored with the alert. Rejected is a final status.
+export async function rejectAlert(alertId, reason) {
+  await delay(500)
+  const alert = state.alerts.find((a) => a.id === alertId)
+  if (!alert || alert.status !== 'pending') throw new Error('ALREADY_HANDLED')
+  if (!reason || !reason.trim()) throw new Error('REASON_REQUIRED')
+  state = {
+    ...state,
+    alerts: state.alerts.map((a) =>
+      a.id === alertId
+        ? { ...a, status: 'rejected', rejectedReason: reason.trim(), rejectedAt: Date.now(), rejectedBy: DEMO_PROFILE.name }
+        : a),
   }
   emit()
 }
